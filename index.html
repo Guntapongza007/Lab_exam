@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bangkok Urban Well-being</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <div id="sidebar">
+
+    <!-- Logo -->
+    <div id="logo">
+      <div id="logo-dot"></div>
+      <span>Bangkok Well-being</span>
+      <button id="about-btn" onclick="toggleAbout()" title="แหล่งที่มาข้อมูล">ℹ️</button>
+    </div>
+
+    <!-- Search -->
+    <div id="search-box">
+      <input type="text" id="search-input"
+        placeholder="🔍 ค้นหาสถานี หรือแหล่งอาหาร..."
+        oninput="searchFeatures(this.value)"/>
+      <div id="search-results"></div>
+    </div>
+
+    <!-- Tabs -->
+    <div id="tabs">
+      <button class="tab active" data-tab="transport" onclick="switchTab(this)">ขนส่ง</button>
+      <button class="tab" data-tab="food" onclick="switchTab(this)">อาหาร</button>
+      <button class="tab" data-tab="flood" onclick="switchTab(this)">น้ำท่วม</button>
+    </div>
+
+    <!-- Tab: Transport -->
+    <div class="panel active" id="panel-transport">
+      <p class="desc">การเข้าถึง BTS · MRT และการกระจายสถานีในกรุงเทพฯ</p>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-n" id="count-bts">—</div>
+          <div class="stat-l">สถานี BTS</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n" id="count-mrt">—</div>
+          <div class="stat-l">สถานี MRT</div>
+        </div>
+        <div class="stat warn">
+          <div class="stat-n">38%</div>
+          <div class="stat-l">ครอบคลุม</div>
+        </div>
+      </div>
+      <div class="layers">
+        <div class="layer-label">Layer</div>
+        <label class="row"><input type="checkbox" onchange="toggleLayer('BTS Station',this.checked)"><span class="dot" style="background:#22c55e"></span>สถานี BTS</label>
+        <label class="row"><input type="checkbox" onchange="toggleLayer('MRT Station',this.checked)"><span class="dot" style="background:#e11d48"></span>สถานี MRT</label>
+        <label class="row"><input type="checkbox" onchange="toggleLayer('MRT Line',this.checked)"><span class="dot line" style="background:#ec4899"></span>เส้นทาง MRT</label>
+        <label class="row"><input type="checkbox" id="toggle-bts-buf" onchange="toggleLayer('BTS Buffer',this.checked)"><span class="dot" style="background:#3b82f6;opacity:.6"></span>Buffer BTS 500m</label>
+        <label class="row"><input type="checkbox" id="toggle-mrt-buf" onchange="toggleLayer('MRT Buffer',this.checked)"><span class="dot" style="background:#8b5cf6;opacity:.6"></span>Buffer MRT 500m</label>
+        <label class="row"><input type="checkbox" onchange="toggleLayer('Road',this.checked)"><span class="dot line" style="background:#f59e0b"></span>ถนน</label>
+      </div>
+      <div class="note">
+        เขตชั้นใน <b>ปทุมวัน–วัฒนา</b> ครอบคลุม 80%+ แต่ <b>มีนบุรี–ลาดกระบัง</b> ต่ำกว่า 10%
+      </div>
+    </div>
+
+    <!-- Tab: Food -->
+    <div class="panel" id="panel-food">
+      <p class="desc">การกระจายตลาดสด ร้านอาหาร และความเหลื่อมล้ำในการเข้าถึงอาหาร</p>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-n" id="count-food">—</div>
+          <div class="stat-l">แหล่งอาหารทั้งหมด</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n" id="count-market">—</div>
+          <div class="stat-l">ตลาดสด</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n" id="count-restaurant">—</div>
+          <div class="stat-l">ร้านอาหาร</div>
+        </div>
+      </div>
+
+      <div class="layers">
+        <div class="layer-label">Layer</div>
+
+        <!-- ตลาดสด + buffer -->
+        <label class="row">
+          <input type="checkbox" onchange="toggleLayer('Market',this.checked)">
+          <span class="dot" style="background:#f97316"></span>ตลาดสด / ซูเปอร์
+        </label>
+        <label class="row sub">
+          <input type="checkbox" onchange="toggleLayer('Market Buffer',this.checked)">
+          <span class="dot" style="background:#f97316;opacity:.4"></span>Buffer ตลาด 500m
+        </label>
+
+        <!-- ร้านอาหาร + buffer -->
+        <label class="row">
+          <input type="checkbox" onchange="toggleLayer('Restaurant',this.checked)">
+          <span class="dot" style="background:#a855f7"></span>ร้านอาหาร / ฟู้ดคอร์ท
+        </label>
+        <label class="row sub">
+          <input type="checkbox" onchange="toggleLayer('Restaurant Buffer',this.checked)">
+          <span class="dot" style="background:#a855f7;opacity:.4"></span>Buffer ร้านอาหาร 300m
+        </label>
+
+        <label class="row">
+          <input type="checkbox" onchange="toggleLayer('LULC Bangkok',this.checked)">
+          <span class="dot" style="background:#ef4444;opacity:.5"></span>การใช้ที่ดิน LULC
+        </label>
+      </div>
+
+      <!-- Food legend -->
+      <div class="legend">
+        <div class="legend-title">ประเภทแหล่งอาหาร</div>
+        <div class="legend-row"><span style="background:#f97316"></span>ตลาดสด</div>
+        <div class="legend-row"><span style="background:#fb923c"></span>ซูเปอร์มาร์เก็ต</div>
+        <div class="legend-row"><span style="background:#fbbf24"></span>ร้านสะดวกซื้อ</div>
+        <div class="legend-row"><span style="background:#a855f7"></span>ร้านอาหาร</div>
+        <div class="legend-row"><span style="background:#c084fc"></span>ฟู้ดคอร์ท</div>
+      </div>
+
+      <div class="note">
+        <b>ทวีวัฒนา–ลาดกระบัง</b> มีแหล่งอาหารน้อยกว่าเขตชั้นใน สะท้อนความเหลื่อมล้ำด้านอาหาร
+      </div>
+    </div>
+
+    <!-- Tab: Flood -->
+    <div class="panel" id="panel-flood">
+      <p class="desc">พื้นที่เสี่ยงน้ำท่วมจากฝนหนักและน้ำหนุน แยก 3 ระดับ</p>
+      <div class="stats">
+        <div class="stat danger">
+          <div class="stat-n" id="count-flood-high">—</div>
+          <div class="stat-l">เขตเสี่ยงสูง</div>
+        </div>
+        <div class="stat warn">
+          <div class="stat-n" id="count-flood-med">—</div>
+          <div class="stat-l">เสี่ยงกลาง</div>
+        </div>
+        <div class="stat ok">
+          <div class="stat-n" id="count-flood-low">—</div>
+          <div class="stat-l">เสี่ยงต่ำ</div>
+        </div>
+      </div>
+      <div class="layers">
+        <div class="layer-label">Layer</div>
+        <label class="row"><input type="checkbox" onchange="toggleLayer('Flood Risk',this.checked)"><span class="dot" style="background:#f87171;opacity:.7"></span>พื้นที่เสี่ยงน้ำท่วม</label>
+      </div>
+      <div class="legend">
+        <div class="legend-title">ระดับความเสี่ยง</div>
+        <div class="legend-row"><span style="background:#ef4444"></span>สูง — 3–5 ครั้ง/ปี</div>
+        <div class="legend-row"><span style="background:#f97316"></span>ปานกลาง — 1–2 ครั้ง/ปี</div>
+        <div class="legend-row"><span style="background:#facc15"></span>ต่ำ — น้อยกว่า 1 ครั้ง/ปี</div>
+      </div>
+      <div class="note">
+        <b>หนองจอก มีนบุรี ลาดกระบัง</b> เสี่ยงสูงสุด เนื่องจากพื้นที่ต่ำและระบบระบายน้ำไม่เพียงพอ
+      </div>
+    </div>
+
+    <div id="footer">ข้อมูล OSM · GISTDA · กทม.</div>
+  </div>
+
+  <!-- Map -->
+  <div id="map">
+    <!-- Basemap switcher -->
+    <div id="basemap">
+      <div class="bm-title">Basemap</div>
+      <div class="bm-row">
+        <div class="bm-btn" onclick="switchBasemap('light', this)">
+          <div class="bm-thumb bm-light"></div>
+          <div>ทั่วไป</div>
+        </div>
+        <div class="bm-btn active" onclick="switchBasemap('satellite', this)">
+          <div class="bm-thumb bm-satellite"></div>
+          <div>ดาวเทียม</div>
+        </div>
+        <div class="bm-btn" onclick="switchBasemap('topo', this)">
+          <div class="bm-thumb bm-topo"></div>
+          <div>ภูมิประเทศ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div id="about-overlay" onclick="toggleAbout()"></div>
+  <div id="about-modal">
+    <div id="about-header">
+      <span>แหล่งที่มาข้อมูล</span>
+      <button onclick="toggleAbout()">✕</button>
+    </div>
+    <div id="about-body">
+
+      <div class="about-section">
+        <div class="about-icon">🥬</div>
+        <div>
+          <div class="about-title">แหล่งอาหาร (ตลาด · ร้านอาหาร)</div>
+          <div class="about-desc">ดึงข้อมูลจาก OpenStreetMap ผ่าน Overpass Turbo ครอบคลุม marketplace, food_court, supermarket, convenience store และ restaurant ในพื้นที่กรุงเทพฯ</div>
+          <div class="about-source">© OpenStreetMap Contributors (ODbL License)</div>
+        </div>
+      </div>
+
+      <div class="about-section">
+        <div class="about-icon">🌊</div>
+        <div>
+          <div class="about-title">ความเสี่ยงน้ำท่วม</div>
+          <div class="about-desc">ข้อมูลความเสี่ยงรายเขต อ้างอิงจากรายงานน้ำท่วมกรุงเทพฯ ปี 2554–2566 ลักษณะภูมิประเทศ ระดับความสูง และระบบระบายน้ำของ กทม.</div>
+          <div class="about-source">กทม. · GISTDA · กรมชลประทาน</div>
+        </div>
+      </div>
+
+      <div class="about-section">
+        <div class="about-icon">🗺️</div>
+        <div>
+          <div class="about-title">แผนที่พื้นหลัง</div>
+          <div class="about-desc">CartoDB Positron (ทั่วไป) · Esri World Imagery (ดาวเทียม) · OpenTopoMap (ภูมิประเทศ)</div>
+          <div class="about-source">© CARTO · © Esri · © OpenTopoMap</div>
+        </div>
+      </div>
+
+      <div class="about-note">
+        จัดทำโดย: WebGIS Urban Well-being Project<br>
+        เครื่องมือ: Leaflet.js · QGIS · Overpass Turbo
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
